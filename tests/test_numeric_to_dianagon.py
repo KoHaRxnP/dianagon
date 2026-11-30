@@ -11,25 +11,28 @@ from scripts.numeric_to_dianagon import (
 
 class NumericTranslatorTests(unittest.TestCase):
     def test_example_syscall_62(self):
-        self.assertEqual(translate_text("62 1 0\n"), "." * 62 + "!\n.!\n!\n;\n")
+        self.assertEqual(
+            translate_text("62 1 0\n"),
+            "." * 62 + "!.!!;\n",
+        )
 
     def test_negative_builtin_and_arguments(self):
         self.assertEqual(translate_text("-1\n"), ",!;\n")
         self.assertEqual(
             translate_text("-4 123\n"),
-            ",,,,!.!\n" + "." * 123 + "!\n;\n",
+            ",,,," + "!" + "." * 123 + "!;\n",
         )
 
     def test_blank_lines_and_comments(self):
         self.assertEqual(
             translate_text("# heading\n\n62 1 0 # comment\n"),
-            "." * 62 + "!\n.!\n!\n;\n",
+            "." * 62 + "!.!!;\n",
         )
 
     def test_multiple_calls(self):
         self.assertEqual(
             translate_text("0\n1 2\n"),
-            "!;\n.!\n..!\n;\n",
+            "!;\n.!..!;\n",
         )
 
     def test_rejects_more_than_six_arguments(self):
