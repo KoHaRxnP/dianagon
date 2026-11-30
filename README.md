@@ -33,6 +33,27 @@ Run the generated source with the existing interpreter:
 ./dianagon program.dianagon
 ```
 
+### First runnable numeric program
+
+The repository now includes `examples/getpid.num`, a complete numeric-source program for x86-64 Linux:
+
+```text
+39
+```
+
+Syscall 39 is `getpid` on x86-64 Linux. The interpreter prints the syscall's numeric return value, so this program prints its own process ID. Its translated Dianagon source is checked in as `examples/getpid.dianagon`.
+
+Run it from the repository root:
+
+```sh
+python3 scripts/numeric_to_dianagon.py examples/getpid.num -o /tmp/getpid.dianagon
+diff -u examples/getpid.dianagon /tmp/getpid.dianagon
+cc -O2 src/main.c -o /tmp/dianagon
+/tmp/dianagon examples/getpid.dianagon
+```
+
+The last command prints the process ID of that interpreter process.
+
 ### Format and validation
 
 - Each non-empty line is one call: `CALL_NUMBER [ARGUMENT ...]`.
@@ -51,6 +72,8 @@ Run the translator tests with:
 ```sh
 python3 -m unittest discover -s tests -v
 ```
+
+The current numeric-call format represents syscall/builtin call values. It does not yet provide syntax for switching to and initializing the two user counters, so it cannot yet express every program that can be written directly in Dianagon (for example, a program that prepares operands for the arithmetic builtins).
 
 ## Self-hosting status
 
