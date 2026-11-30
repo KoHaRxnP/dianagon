@@ -54,17 +54,17 @@ class NumericTranslatorTests(unittest.TestCase):
             with self.subTest(token=token), self.assertRaises(SourceError):
                 parse_source([token])
 
-    def test_long_range(self):
-        self.assertEqual(parse_source([str(LONG_MAX)]), [(LONG_MAX,)])
-        self.assertEqual(parse_source([str(LONG_MIN)]), [(LONG_MIN,)])
+    def test_long_range_for_arguments(self):
+        self.assertEqual(parse_source([f"0 {LONG_MAX}"]), [(0, LONG_MAX)])
+        self.assertEqual(parse_source([f"0 {LONG_MIN}"]), [(0, LONG_MIN)])
         with self.assertRaisesRegex(SourceError, "outside C long range"):
-            parse_source([str(LONG_MAX + 1)])
+            parse_source([f"0 {LONG_MAX + 1}"])
         with self.assertRaisesRegex(SourceError, "outside C long range"):
-            parse_source([str(LONG_MIN - 1)])
+            parse_source([f"0 {LONG_MIN - 1}"])
 
     def test_rejects_extremely_long_decimal(self):
         with self.assertRaises(SourceError):
-            parse_source(["9" * 5000])
+            parse_source(["0 " + "9" * 5000])
 
     def test_repeat_limit(self):
         with self.assertRaisesRegex(SourceError, "raise --max-repeat"):
