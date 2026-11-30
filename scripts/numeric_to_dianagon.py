@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
-"""Translate one-call-per-line numeric Dianagon source into symbol code.
-
-Each non-empty, non-comment line has this form:
-    CALL_NUMBER [ARGUMENT ...]
-
-The generated program uses only the existing Dianagon instructions:
-    . , ! ;
-
-Numbers are encoded by repeated increments/decrements of the syscall counter.
-This is intentionally simple and can produce large output for large literals.
-"""
+"""Translate one-call-per-line numeric Dianagon source into symbol code."""
 
 from __future__ import annotations
 
@@ -20,11 +10,11 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
-MAX_VALUES = 7  # call number + at most six arguments
+MAX_VALUES = 7
 LONG_BITS = struct.calcsize("l") * 8
 LONG_MIN = -(1 << (LONG_BITS - 1))
 LONG_MAX = (1 << (LONG_BITS - 1)) - 1
-INTEGER_RE = re.compile(r"[+-]?[0-9]+\\Z")
+INTEGER_RE = re.compile(r"[+-]?[0-9]+\Z")
 DEFAULT_MAX_REPEAT = 1_000_000
 
 
@@ -37,7 +27,6 @@ def parse_integer(token: str, *, line_number: int) -> int:
         raise SourceError(
             f"line {line_number}: invalid integer {token!r}; use decimal digits"
         )
-
     value = int(token, 10)
     if value < LONG_MIN or value > LONG_MAX:
         raise SourceError(
@@ -49,7 +38,6 @@ def parse_integer(token: str, *, line_number: int) -> int:
 
 def parse_source(lines: Iterable[str]) -> list[tuple[int, ...]]:
     calls: list[tuple[int, ...]] = []
-
     for line_number, raw_line in enumerate(lines, start=1):
         content = raw_line.split("#", 1)[0].strip()
         if not content:
@@ -77,7 +65,6 @@ def parse_source(lines: Iterable[str]) -> list[tuple[int, ...]]:
                 f"line {line_number}: builtin {number} requires exactly "
                 "one jump-target argument"
             )
-
         calls.append(values)
 
     return calls
@@ -105,8 +92,7 @@ def translate_calls(
             encode_integer(value, max_repeat=max_repeat) for value in call
         )
         output.append("".join(encoded_values) + ";")
-
-    return "\\n".join(output) + ("\\n" if output else "")
+    return "\n".join(output) + ("\n" if output else "")
 
 
 def translate_text(text: str, *, max_repeat: int = DEFAULT_MAX_REPEAT) -> str:
@@ -117,18 +103,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Translate numeric Dianagon source into symbol instructions."
     )
-    parser.add_argument(
-        "input",
-        nargs="?",
-        default="-",
-        help="input file, or - for stdin (default)",
-    )
-    parser.add_argument(
-        "-o",
-        "--output",
-        default="-",
-        help="output file, or - for stdout (default)",
-    )
+    parser.add_argument("input", nargs="?", default="-", help="input file, or - for stdin")
+    parser.add_argument("-o", "--output", default="-", help="output file, or - for stdout")
     parser.add_argument(
         "--max-repeat",
         type=int,
@@ -140,14 +116,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.max_repeat < 0:
             raise SourceError("--max-repeat must be non-negative")
-
-        if args.input == "-":
-            source = sys.stdin.read()
-        else:
-            source = Path(args.input).read_text(encoding="utf-8")
-
+        source = (
+            sys.stdin.read()
+            if args.input == "-"
+            else Path(args.input).read_text(encoding="utf-8")
+        )
         generated = translate_text(source, max_repeat=args.max_repeat)
-
         if args.output == "-":
             sys.stdout.write(generated)
         else:
@@ -155,7 +129,6 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, UnicodeError, SourceError) as error:
         print(f"numeric-to-dianagon: error: {error}", file=sys.stderr)
         return 2
-
     return 0
 
 
