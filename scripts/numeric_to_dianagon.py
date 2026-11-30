@@ -11,10 +11,11 @@ from pathlib import Path
 from typing import Iterable
 
 MAX_VALUES = 7
+BUILTINS = {-1, -2, -3, -4, -5}
 LONG_BITS = struct.calcsize("l") * 8
 LONG_MIN = -(1 << (LONG_BITS - 1))
 LONG_MAX = (1 << (LONG_BITS - 1)) - 1
-INTEGER_RE = re.compile(r"[+-]?[0-9]+\Z")
+INTEGER_RE = re.compile(r"[+-]?[0-9]+\\Z")
 DEFAULT_MAX_REPEAT = 1_000_000
 
 
@@ -27,7 +28,13 @@ def parse_integer(token: str, *, line_number: int) -> int:
         raise SourceError(
             f"line {line_number}: invalid integer {token!r}; use decimal digits"
         )
-    value = int(token, 10)
+    try:
+        value = int(token, 10)
+    except ValueError as error:
+        raise SourceError(
+            f"line {line_number}: integer literal is too large to parse"
+        ) from error
+
     if value < LONG_MIN or value > LONG_MAX:
         raise SourceError(
             f"line {line_number}: {token!r} is outside C long range "
@@ -56,6 +63,10 @@ def parse_source(lines: Iterable[str]) -> list[tuple[int, ...]]:
         )
         number, *arguments = values
 
+        if number < 0 and number not in BUILTINS:
+            raise SourceError(
+                f"line {line_number}: unknown builtin number {number}"
+            )
         if number in (-1, -2, -3) and arguments:
             raise SourceError(
                 f"line {line_number}: builtin {number} takes no arguments"
@@ -92,7 +103,7 @@ def translate_calls(
             encode_integer(value, max_repeat=max_repeat) for value in call
         )
         output.append("".join(encoded_values) + ";")
-    return "\n".join(output) + ("\n" if output else "")
+    return "\\n".join(output) + ("\\n" if output else "")
 
 
 def translate_text(text: str, *, max_repeat: int = DEFAULT_MAX_REPEAT) -> str:
