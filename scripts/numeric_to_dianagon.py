@@ -15,7 +15,7 @@ BUILTINS = {-1, -2, -3, -4, -5}
 LONG_BITS = struct.calcsize("l") * 8
 LONG_MIN = -(1 << (LONG_BITS - 1))
 LONG_MAX = (1 << (LONG_BITS - 1)) - 1
-INTEGER_RE = re.compile(r"[+-]?[0-9]+\\Z")
+INTEGER_RE = re.compile(r"[+-]?[0-9]+\Z")
 DEFAULT_MAX_REPEAT = 1_000_000
 
 
@@ -103,7 +103,7 @@ def translate_calls(
             encode_integer(value, max_repeat=max_repeat) for value in call
         )
         output.append("".join(encoded_values) + ";")
-    return "\\n".join(output) + ("\\n" if output else "")
+    return "\n".join(output) + ("\n" if output else "")
 
 
 def translate_text(text: str, *, max_repeat: int = DEFAULT_MAX_REPEAT) -> str:
