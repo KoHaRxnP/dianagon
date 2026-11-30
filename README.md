@@ -4,7 +4,7 @@ Dianagon is a small symbol-based language interpreter. Its current interpreter i
 
 ## Numeric source format
 
-Writing repeated counter instructions by hand is tedious. The host-side translator in `scripts/numeric_to_dianagon.py` accepts one numeric call per line and emits ordinary Dianagon source.
+Writing repeated counter instructions by hand is tedious. The host-side translator in `scripts/numeric_to_dianagon.py` accepts one numeric call per line and emits ordinary Dianagon source. It requires Python 3.10 or newer.
 
 Example input:
 
@@ -13,7 +13,7 @@ Example input:
 62 1 0
 ```
 
-On x86-64 Linux, syscall number `62` is `kill`; the example therefore represents the numeric call `62 1 0` (signal number zero). Syscall numbers are platform- and architecture-dependent.
+On x86-64 Linux, syscall number `62` is `kill`; signal number zero does not send a signal and is used for a process-existence/permission check. Syscall numbers are platform- and architecture-dependent.
 
 Translate from stdin to stdout:
 
@@ -39,7 +39,7 @@ Run the generated source with the existing interpreter:
 - Decimal signed integers are accepted, within the host C `long` range.
 - Blank lines and text after `#` are ignored.
 - The first value is the syscall number or builtin number; up to six following values are accepted.
-- Builtins `-1`, `-2`, and `-3` take no arguments. Builtins `-4` and `-5` require one jump-target argument.
+- Builtins `-1`, `-2`, and `-3` take no arguments. Builtins `-4` and `-5` require one jump-target argument. Other negative call numbers are rejected.
 - Invalid tokens, out-of-range integers, excess arguments, and invalid builtin arity are reported with a line number.
 - The translator emits only existing Dianagon instructions (`.`, `,`, `!`, and `;`). It does not change the C interpreter.
 - Each integer is represented by repeated increments or decrements of the syscall counter. To prevent accidentally producing enormous output, the default limit is 1,000,000 repeated operations per integer. Change it with `--max-repeat`.
