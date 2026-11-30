@@ -39,13 +39,15 @@ class NumericTranslatorTests(unittest.TestCase):
         with self.assertRaisesRegex(SourceError, "maximum is 7"):
             parse_source(["1 2 3 4 5 6 7 8"])
 
-    def test_builtin_arity(self):
+    def test_builtin_arity_and_unknown_builtin(self):
         with self.assertRaisesRegex(SourceError, "takes no arguments"):
             parse_source(["-1 7"])
         with self.assertRaisesRegex(SourceError, "requires exactly one"):
             parse_source(["-4"])
         with self.assertRaisesRegex(SourceError, "requires exactly one"):
             parse_source(["-5 1 2"])
+        with self.assertRaisesRegex(SourceError, "unknown builtin"):
+            parse_source(["-6"])
 
     def test_rejects_non_decimal_tokens(self):
         for token in ("0x10", "1_000", "abc", "--1"):
@@ -59,6 +61,10 @@ class NumericTranslatorTests(unittest.TestCase):
             parse_source([str(LONG_MAX + 1)])
         with self.assertRaisesRegex(SourceError, "outside C long range"):
             parse_source([str(LONG_MIN - 1)])
+
+    def test_rejects_extremely_long_decimal(self):
+        with self.assertRaises(SourceError):
+            parse_source(["9" * 5000])
 
     def test_repeat_limit(self):
         with self.assertRaisesRegex(SourceError, "raise --max-repeat"):
