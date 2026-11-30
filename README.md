@@ -1,0 +1,55 @@
+# Dianagon
+
+Dianagon is a small symbol-based language interpreter. Its current interpreter is implemented in C in `src/main.c`.
+
+## Numeric source format
+
+Writing repeated counter instructions by hand is tedious. The host-side translator in `scripts/numeric_to_dianagon.py` accepts one numeric call per line and emits ordinary Dianagon source.
+
+Example input:
+
+```text
+# Linux syscall number, followed by its arguments
+62 1 0
+```
+
+On x86-64 Linux, syscall number `62` is `kill`; the example therefore represents the numeric call `62 1 0` (signal number zero). Syscall numbers are platform- and architecture-dependent.
+
+Translate from stdin to stdout:
+
+```sh
+python3 scripts/numeric_to_dianagon.py < program.num > program.dianagon
+```
+
+Or use files:
+
+```sh
+python3 scripts/numeric_to_dianagon.py program.num -o program.dianagon
+```
+
+Run the generated source with the existing interpreter:
+
+```sh
+./dianagon program.dianagon
+```
+
+### Format and validation
+
+- Each non-empty line is one call: `CALL_NUMBER [ARGUMENT ...]`.
+- Decimal signed integers are accepted, within the host C `long` range.
+- Blank lines and text after `#` are ignored.
+- The first value is the syscall number or builtin number; up to six following values are accepted.
+- Builtins `-1`, `-2`, and `-3` take no arguments. Builtins `-4` and `-5` require one jump-target argument.
+- Invalid tokens, out-of-range integers, excess arguments, and invalid builtin arity are reported with a line number.
+- The translator emits only existing Dianagon instructions (`.`, `,`, `!`, and `;`). It does not change the C interpreter.
+- Each integer is represented by repeated increments or decrements of the syscall counter. To prevent accidentally producing enormous output, the default limit is 1,000,000 repeated operations per integer. Change it with `--max-repeat`.
+
+Builtin jump targets remain byte offsets into the generated Dianagon source, not source line numbers. The translator does not rewrite labels or calculate jump targets.
+
+## Self-hosting status
+
+This translator is a **host-side Python source translator**, not a self-hosted Dianagon program.
+
+The current Dianagon interpreter can invoke Linux syscalls, but it has no instruction that dereferences an arbitrary address or inspects bytes read into a memory buffer. For example, `read` can place bytes at a supplied user-space address, and `mmap` can return an address, but the current language cannot load a byte from that address into a counter or branch on that byte. A syscall return value alone is not the contents of the buffer.
+
+Consequently, the current instruction set cannot yet parse its own numeric source input and implement this translator in Dianagon. This repository change does not claim self-hosting or prove Turing completeness. A genuine self-hosting implementation needs a way to inspect input bytes and use the inspected values in Dianagon control flow, while preserving the decision not to add interpreter-specific memory instructions.
