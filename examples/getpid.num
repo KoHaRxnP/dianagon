@@ -1,0 +1,3 @@
+# x86-64 Linux: getpid()
+# The interpreter prints the syscall return value.
+39

@@ -1,0 +1,44 @@
+name: Python translator tests
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "tests/**"
+      - "examples/**"
+      - ".github/workflows/python-tests.yml"
+  push:
+    branches:
+      - main
+      - "feat/numeric-source-translator"
+
+jobs:
+  translator-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run translator unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Verify checked-in numeric example
+        run: |
+          set -euo pipefail
+          python scripts/numeric_to_dianagon.py examples/getpid.num -o /tmp/getpid.dianagon
+          diff -u examples/getpid.dianagon /tmp/getpid.dianagon
+      - name: Build interpreter and execute numeric example
+        run: |
+          set -euo pipefail
+          cc -O2 src/main.c -o /tmp/dianagon
+          output="$(/tmp/dianagon examples/getpid.dianagon)"
+          case "$output" in
+            ""|*[!0-9]*)
+              echo "Expected getpid to print a numeric PID; got: $output" >&2
+              exit 1
+              ;;
+          esac
+          echo "getpid returned PID: $output"
