@@ -46,6 +46,12 @@ Run the generated source with the existing interpreter:
 
 Builtin jump targets remain byte offsets into the generated Dianagon source, not source line numbers. The translator does not rewrite labels or calculate jump targets.
 
+Run the translator tests with:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
 ## Self-hosting status
 
 This translator is a **host-side Python source translator**, not a self-hosted Dianagon program.
