@@ -13,7 +13,6 @@
 #include <unistd.h>
 
 #define MAX_VALUES 7
-#define MEMORY_SIZE 65536
 
 typedef enum {
     COUNTER_SYSCALL = 0,
@@ -36,8 +35,6 @@ typedef struct {
 
     int syscall_counter_present;
     int line_started;
-
-    long *memory;
 } Interpreter;
 
 typedef struct {
@@ -436,55 +433,6 @@ static int execute_builtin(
             break;
         }
 
-        case -6: {
-            if (argument_count != 1) {
-                fprintf(stderr, "READ requires exactly one argument: address\n");
-                return -1;
-            }
-
-            long address = arguments[0];
-
-            if (
-                address < 0 ||
-                (unsigned long)address >= MEMORY_SIZE
-            ) {
-                fprintf(stderr, "READ: invalid memory address: %ld\n", address);
-                return -1;
-            }
-
-            execution->result = interpreter->memory[address];
-
-            break;
-        }
-
-        /* ------------------------------------------ */
-        /* -7: WRITE                                  */
-        /* memory[address] = value                    */
-        /* ------------------------------------------ */
-
-        case -7: {
-            if (argument_count != 2) {
-                fprintf(stderr, "WRITE requires two arguments: address, value\n");
-                return -1;
-            }
-
-            long address = arguments[0];
-            long value = arguments[1];
-
-            if (
-                address < 0 ||
-                (unsigned long)address >= MEMORY_SIZE
-            ) {
-                fprintf(stderr, "WRITE: invalid memory address: %ld\n", address);
-                return -1;
-            }
-
-            interpreter->memory[address] = value;
-            execution->result = value;
-
-            break;
-        }
-
         default:
             fprintf(
                 stderr,
@@ -576,8 +524,7 @@ static int execute_linux_syscall(
 
 static int execute_program(
     const char *code,
-    size_t length,
-    long *memory
+    size_t length
 ) {
     Interpreter interpreter = {
         .syscall_counter = 0,
@@ -593,8 +540,6 @@ static int execute_program(
 
         .syscall_counter_present = 1,
         .line_started = 0,
-
-        .memory = memory,
     };
 
     size_t pc = 0;
@@ -887,17 +832,7 @@ int main(int argc, char *argv[]) {
 
     size_t length = strlen(code);
 
-    long *memory = calloc(MEMORY_SIZE, sizeof(*memory));
-
-    if (!memory) {
-        perror("calloc");
-        free(code);
-        return 2;
-    }
-
-    int result = execute_program(code, length, memory);
-
-    free(memory);
+    int result = execute_program(code, length);
     free(code);
 
     return result;
