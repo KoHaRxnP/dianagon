@@ -18,14 +18,13 @@ import re
 import struct
 import sys
 from pathlib import Path
-from typing import Iterable, TextIO
+from typing import Iterable
 
-MAX_VALUES = 7  # syscall/builtin number + at most six arguments
-MAX_ARGUMENTS = MAX_VALUES - 1
+MAX_VALUES = 7  # call number + at most six arguments
 LONG_BITS = struct.calcsize("l") * 8
 LONG_MIN = -(1 << (LONG_BITS - 1))
 LONG_MAX = (1 << (LONG_BITS - 1)) - 1
-INTEGER_RE = re.compile(r"[+-]?[0-9]+\Z")
+INTEGER_RE = re.compile(r"[+-]?[0-9]+\\Z")
 DEFAULT_MAX_REPEAT = 1_000_000
 
 
@@ -52,7 +51,6 @@ def parse_source(lines: Iterable[str]) -> list[tuple[int, ...]]:
     calls: list[tuple[int, ...]] = []
 
     for line_number, raw_line in enumerate(lines, start=1):
-        # A hash begins a comment; blank and comment-only lines are ignored.
         content = raw_line.split("#", 1)[0].strip()
         if not content:
             continue
@@ -70,7 +68,6 @@ def parse_source(lines: Iterable[str]) -> list[tuple[int, ...]]:
         )
         number, *arguments = values
 
-        # Validate the builtin calling convention implemented by src/main.c.
         if number in (-1, -2, -3) and arguments:
             raise SourceError(
                 f"line {line_number}: builtin {number} takes no arguments"
@@ -104,12 +101,12 @@ def translate_calls(
 
     output: list[str] = []
     for call in calls:
-        # Every literal is placed in the syscall counter and pushed in order.
-        # The mode remains COUNTER_SYSCALL throughout the generated program.
-        output.extend(encode_integer(value, max_repeat=max_repeat) for value in call)
-        output.append(";")
+        encoded_values = (
+            encode_integer(value, max_repeat=max_repeat) for value in call
+        )
+        output.append("".join(encoded_values) + ";")
 
-    return "\n".join(output) + ("\n" if output else "")
+    return "\\n".join(output) + ("\\n" if output else "")
 
 
 def translate_text(text: str, *, max_repeat: int = DEFAULT_MAX_REPEAT) -> str:
